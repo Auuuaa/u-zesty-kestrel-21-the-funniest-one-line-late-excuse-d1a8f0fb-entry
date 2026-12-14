@@ -1,20 +1,31 @@
-// The Pigeon Tail — one-line late excuse entry.
-// Writes a single-sentence excuse to entry.txt in the output directory.
+// One-line late excuse, bird-surveillance edition.
+// Materialises entry.txt inside whichever output folder the runner picks.
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-const excuse =
-  "Sorry I'm late — a pigeon tailed me for three blocks, and I wasn't about to lead it straight to the office.";
+// The joke itself: keep it to a single sentence, deadpan delivery.
+const line: string = [
+  "Sorry I'm late — a pigeon tailed me for three blocks,",
+  "and I wasn't about to lead it straight to the office.",
+].join(" ");
 
-// Gate from RULES.txt: UTF-8 text of 1 to 160 characters, not only white space.
-const length = [...excuse].length;
-if (length < 1 || length > 160 || excuse.trim().length === 0) {
-  throw new Error(`excuse is ${length} characters, outside the 1-160 gate`);
+// RULES gate check, done before anything touches disk:
+// 1..160 code points inclusive, and never whitespace-only.
+const charCount = Array.from(line).length;
+const blank = line.trim() === "";
+if (blank || charCount > 160) {
+  throw new Error("entry rejected by gate: " + charCount + " chars");
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? import.meta.dirname;
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), excuse + "\n", "utf8");
+// Prefer the harness-provided folder; fall back to sitting beside this file.
+const destination =
+  process.env.MAKEFUN_OUTPUT_DIR && process.env.MAKEFUN_OUTPUT_DIR.length > 0
+    ? process.env.MAKEFUN_OUTPUT_DIR
+    : import.meta.dirname;
 
-console.log(`wrote entry.txt (${length} characters) to ${outDir}`);
+fs.mkdirSync(destination, { recursive: true });
+const target = path.join(destination, "entry.txt");
+fs.writeFileSync(target, line.concat("\n"), { encoding: "utf-8" });
+
+process.stdout.write("entry.txt ready: " + charCount + " chars -> " + target + "\n");
